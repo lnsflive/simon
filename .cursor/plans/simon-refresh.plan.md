@@ -17,7 +17,7 @@ todos:
     status: completed
   - id: approve-media
     content: "Obtain owner review before storing final screenshots or publishing the game"
-    status: pending
+    status: completed
 ---
 
 ## Scope
@@ -35,3 +35,7 @@ Owner must review captures before they enter screenshots/ or the portfolio. Expl
 ## Verification
 
 Four Node model tests and two Playwright browser tests pass. An independent source review found no blocking defects. Captures are generated, but their import/publication requires owner approval. No remote or deployment has been created.
+
+## Owner approval
+
+The owner approved all current captures on 2026-12-03. Six original PNGs and capture notes are stored in screenshots/. Five distinct gameplay views will be imported into the portfolio. Publication now proceeds under the existing project/source-link and deployment request.

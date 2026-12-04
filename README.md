@@ -4,6 +4,8 @@ Watch the lights and repeat the sequence. Each completed round adds one color.
 
 A static browser game by Jaime Gonzalez, built with JavaScript, HTML, CSS and Web Audio. Play with touch, mouse, or keys **1–4**. The game keeps your personal best in this browser and includes a sound toggle. No account or backend is needed.
 
+![Simon during round three](screenshots/02-player-input.png)
+
 ## Run locally
 
 Use a current Node.js release.
@@ -38,4 +40,4 @@ The board uses native buttons with labels and keyboard shortcuts. Reduced-motion
 
 ## Media
 
-Gameplay captures are awaiting owner review. Approved screenshots will live in `screenshots/` and be imported into the portfolio as optimized copies. The original version is preserved in Git history and in the personal backup. This refresh has not been deployed.
+Owner-approved captures in `screenshots/` show real sequence playback, player input, a completed round, game over and phone gameplay. The portfolio imports optimized copies. Capture notes record the scenario and source revision. The original version is preserved in Git history and in the personal backup.

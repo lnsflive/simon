@@ -1,0 +1,19 @@
+{
+  "roundsCompleted": 3,
+  "gameOverRound": 4,
+  "checks": [
+    "idle input ignored",
+    "keyboard sequence input",
+    "round scoring",
+    "wrong input ends game",
+    "best survives reload",
+    "restart cancels playback timers",
+    "sound toggle",
+    "phone no horizontal overflow",
+    "reduced motion"
+  ],
+  "errors": [],
+  "capture": "Real random rounds observed from pad highlights. No seeded state or simulated game UI.",
+  "approval": "All current captures approved by owner in chat on 2026-12-03",
+  "sourceRevision": "cf60882 with subsequent nonvisual center-hit-area correction b5f69f0"
+}
