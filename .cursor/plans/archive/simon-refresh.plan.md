@@ -20,6 +20,10 @@ todos:
     status: completed
 ---
 
+## Outcome
+
+The refreshed static game, source repository and six approved original captures are published. The portfolio imports five distinct gameplay views. Four model tests and two browser tests pass, including real random rounds and timer cancellation. Original source is preserved in Git history and a pre-deployment backup.
+
 ## Scope
 
 The user prioritized Simon before the wider portfolio audit. Preserve the original game in Git history and on the backup. Improve the game locally before publication. The game remains a static HTML/CSS/JavaScript application that needs no build. Captures must show only the game, without surrounding white page space, and include actual gameplay rather than only the title screen.
@@ -34,7 +38,7 @@ Owner must review captures before they enter screenshots/ or the portfolio. Expl
 
 ## Verification
 
-Four Node model tests and two Playwright browser tests pass. An independent source review found no blocking defects. Captures are generated, but their import/publication requires owner approval. No remote or deployment has been created.
+Four Node model tests and two Playwright browser tests pass. An independent source review found no blocking defects. Captures are generated, but their import/publication requires owner approval. The public source is published at https://github.com/lnsflive/simon and the legacy game deployment is refreshed. The production game loads and starts with no browser errors.
 
 ## Owner approval
 
