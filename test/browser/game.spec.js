@@ -14,6 +14,8 @@ async function observePlayback(page) {
 async function inputSequence(page) {
   await expect(page.locator('body')).toHaveAttribute('data-phase', 'input', { timeout: 15000 });
   const sequence = await page.evaluate(() => window.observedSequence.splice(0));
+  await page.locator('.hub').click();
+  await expect(page.locator('#detail')).toHaveText(`0 of ${sequence.length} colors entered.`);
   for (const color of sequence) { await page.keyboard.press(String(colors.indexOf(color) + 1)); await page.waitForTimeout(250); }
   return sequence;
 }

@@ -142,6 +142,6 @@ document.addEventListener('visibilitychange', () => {
   state = idleGame();
   render();
   $('status').textContent = 'Welcome back. Start a fresh game.';
-  $('detail').textContent = 'Your personal best is saved.';
+  $('detail').textContent = 'Your personal best is unchanged.';
 });
 render();
