@@ -14,11 +14,15 @@ todos:
     status: completed
   - id: verify
     content: "Test role coverage, API failures, signed-in identity and result recovery"
-    status: in_progress
+    status: completed
   - id: deploy
     content: "Review, deploy and verify live behavior without changing unrelated app work"
-    status: pending
+    status: completed
 ---
+
+## Outcome
+
+Source 2e2e644 is live. Identity/name/email and direct sign-out are visible independently of scores. The score role matrix matches Memory, including the custom role. A guest result survives the real Google authorization handoff; the return/name-creation/posting path passed against the real API using a temporary native custom-role session. Provider consent was not automated. Six Node and 15 browser tests passed in CI, and live API owner isolation passed. Test users and scores were removed.
 
 ## Evidence
 
@@ -30,4 +34,4 @@ Preserve account ownership checks and public denial. Do not change users' roles 
 
 ## Current state
 
-The live Simon role matrix now matches Memory for the custom role. A shared permission helper prevents future addon installs from reverting to default-role-only access. Six Node tests, 13 browser tests and the in-memory permission matrix test pass. Independent review requested a denied-storage boot regression and strict custom-role smoke configuration; both fixes are complete and re-reviewed. All 15 browser and six Node tests pass. Native custom-role smoke and deployment are next. No Google provider or user role changes are needed.
+The live Simon role matrix now matches Memory for the custom role. A shared permission helper prevents future addon installs from reverting to default-role-only access. Six Node tests, 13 browser tests and the in-memory permission matrix test pass. Independent review requested a denied-storage boot regression and strict custom-role smoke configuration; both fixes are complete and re-reviewed. All 15 browser and six Node tests pass. Simon 1.2.0 is deployed and the native custom-role smoke passed. No Google provider or user role changes are needed.
