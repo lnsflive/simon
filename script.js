@@ -1,4 +1,4 @@
-import { connectAccounts, accountAtStart, completedRound } from './src/accounts-ui.js?v=1.1.0';
+import { connectAccounts, accountAtStart, completedRound, finishedGame, clearFinishedGame } from './src/accounts-ui.js?v=1.2.0';
 import { pads, idleGame, nextRound, finishPlayback, pressPad } from './src/game.js';
 
 const $ = id => document.getElementById(id);
@@ -103,6 +103,7 @@ function playback() {
 }
 
 function start() {
+  clearFinishedGame();
   unlockAudio();
   cancelTimers();
   state = nextRound(idleGame());
@@ -120,6 +121,7 @@ function input(pad) {
     try { localStorage.setItem('simon.best.v1', String(best)); } catch { /* Best scores are optional. */ }
   }
   render();
+  if (state.phase === 'game-over') finishedGame(state.completed, runAccount);
   if (state.phase === 'round-complete') completedRound(state.completed, runAccount);
   if (state.phase === 'round-complete') schedule(() => { state = nextRound(state); playback(); }, 950);
 }
@@ -151,6 +153,7 @@ document.addEventListener('visibilitychange', () => {
 render();
 
 connectAccounts({
+  onRestart: start,
   canSave: () => state.phase === 'round-complete',
   onOpen: () => {
     if (['idle', 'game-over'].includes(state.phase)) return;

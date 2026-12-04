@@ -1,4 +1,5 @@
-import { getAccounts, restoreSession, requestScores, parseProfile, parseProfiles } from './accounts.js?v=1.1.0';
+import { readResult, storeResult, clearResult } from './results.js?v=1.2.0';
+import { getAccounts, restoreSession, requestScores, parseProfile, parseProfiles } from './accounts.js?v=1.2.0';
 const $ = id => document.getElementById(id);
 let profile = null;
 let user = null;
@@ -11,16 +12,53 @@ let loadRevision = 0;
 let saveMessage = "";
 let canSave = () => false;
 let pauseGame = () => {};
+let restartGame = () => {};
+let authState = 'checking';
+let profileReady = false;
+let scoreError = '';
+function resultStorage() {
+  try { return window.sessionStorage; }
+  catch { return null; }
+}
+let result = readResult(resultStorage());
+let posting = false;
+let resultError = "";
+function identity() {
+  if (!user) return '';
+  const name = user.fullName || user.username || user.email || 'Your account';
+  return user.email && user.email !== name ? `${name} · ${user.email}` : name;
+}
+function renderResult() {
+  $('post-result').hidden = !result;
+  if (!result) return;
+  $('result-rounds').textContent = String(result.score);
+  $('result-account').textContent = user ? `Signed in as ${identity()}` : 'Sign in with Google to post this result to the leaderboard.';
+  const wrongAccount = user && result.ownerId !== null && result.ownerId !== user.id;
+  const saved = user && profileReady && profile && profile.score >= result.score;
+  $('result-message').textContent = resultError || (wrongAccount ? 'This run belongs to another account. Start a new game to post a score.' : saved ? `Your saved best is ${profile.score} rounds.` : scoreError);
+  $('post-score').hidden = Boolean(saved);
+  $('post-score').disabled = posting || Boolean(wrongAccount) || authState === 'checking';
+  $('post-score').textContent = !user ? 'Sign in with Google to post score' : !profileReady ? 'Retry loading scores' : !profile ? 'Choose a player name to post' : 'Post score';
+}
+function showResult() { if (result) { renderResult(); $('result-dialog').showModal(); } }
 
+
+function applyProfile(next) {
+  profile = next && profile?.id === next.id ? { ...next, score: Math.max(profile.score, next.score) } : next;
+}
 function message(text) { $('account-message').textContent = text; }
 function render() {
-  $('open-account').textContent = user ? profile?.player || 'Your account' : 'Sign in';
-  $('account-summary').textContent = user ? 'Signed in with your shared game account.' : 'Use the same Google account as your other games.';
-  $('create-player').hidden = !user || Boolean(profile);
+  $('open-account').textContent = user ? profile?.player || 'Your account' : authState === 'checking' ? 'Checking account…' : authState === 'unavailable' ? 'Retry sign-in' : 'Sign in';
+  $('account-identity').textContent = user ? `Signed in as ${identity()}` : authState === 'checking' ? 'Checking your shared game account…' : authState === 'unavailable' ? 'Unable to check your account. Try signing in again.' : 'Playing as a guest';
+  $('header-sign-out').hidden = !user;
+  $('account-summary').textContent = user ? `Signed in as ${identity()}` : 'Use the same Google account as your other games.';
+  $('create-player').hidden = !user || !profileReady || Boolean(profile);
   $('sign-out').hidden = !user;
   $('account-signin').hidden = Boolean(user);
-  $('saved-score').textContent = saveMessage || (profile ? `Your saved best: ${profile.score} completed rounds.` : 'Guest scores stay in this browser. Sign in to save scores across devices.');
+  $('saved-score').textContent = scoreError || saveMessage || (profile ? `Your saved best: ${profile.score} completed rounds.` : 'Guest scores stay in this browser. Sign in to save scores across devices.');
   $('retry-score').hidden = !pendingScore || !profile;
+  $('retry-score-access').hidden = !user || !scoreError;
+  renderResult();
 }
 async function mountSignIn() {
   if (form) { form.destroy(); form = undefined; }
@@ -34,29 +72,46 @@ function invalidateAccount() {
   saveMessage = "";
   user = null;
   profile = null;
+  profileReady = false;
+  scoreError = '';
+  authState = 'checking';
   render();
 }
 async function refresh(version) {
   while (version === loadRevision) {
     const session = await restoreSession();
     if (version !== loadRevision) return;
-    const nextUser = session.user;
-    const rows = nextUser ? parseProfiles(await requestScores(`?portfolioUserId=${encodeURIComponent(nextUser.id)}`, { headers: session.headers })) : [];
-    if (version !== loadRevision) return;
     if (!session.isCurrent()) continue;
-    // A score queued under another session must never attach to a new account.
-    if (user?.id !== nextUser?.id) { generation++; pendingScore = 0; saveMessage = ""; }
+    const nextUser = session.user;
+    if (user?.id !== nextUser?.id) { generation++; pendingScore = 0; saveMessage = ''; profile = null; }
     user = nextUser;
-    profile = rows[0] || null;
+    authState = user ? 'signed-in' : 'guest';
+    profileReady = false;
+    scoreError = '';
     render();
-    return;
+    if (!user) return;
+    try {
+      const rows = parseProfiles(await requestScores(`?portfolioUserId=${encodeURIComponent(user.id)}`, { headers: session.headers }));
+      if (version !== loadRevision) return;
+      if (!session.isCurrent()) continue;
+      applyProfile(rows[0] || null);
+      profileReady = true;
+      render();
+      return;
+    } catch (error) {
+      if (version !== loadRevision) return;
+      if (!session.isCurrent()) continue;
+      scoreError = error.message;
+      render();
+      return;
+    }
   }
 }
 function loadAccount() {
   if (loading?.version === loadRevision) return loading.promise;
   const version = ++loadRevision;
   const promise = refresh(version).catch(error => {
-    if (version === loadRevision) { message(error.message); throw error; }
+    if (version === loadRevision) { authState = 'unavailable'; message(error.message); render(); throw error; }
   }).finally(() => { if (loading?.version === version) loading = undefined; });
   loading = { version, promise };
   return promise;
@@ -65,7 +120,7 @@ async function showAccount() {
   pauseGame();
   $('account-dialog').showModal();
   message('Checking your shared account…');
-  try { await loadAccount(); message(''); if (!user) await mountSignIn(); }
+  try { await loadAccount(); message(scoreError); if (!user) await mountSignIn(); }
   catch (error) { message(error.message); }
 }
 async function saveScore() {
@@ -85,7 +140,7 @@ async function saveScore() {
     }
     const saved = parseProfile(await requestScores(`/${profile.id}`, { method: 'PUT', body: { score }, headers: session.headers }));
     if (version !== generation || !session.isCurrent()) return;
-    profile = saved;
+    applyProfile(saved);
     if (pendingScore <= saved.score) pendingScore = 0;
     saveMessage = `Saved best: ${saved.score} completed rounds.`;
     message('');
@@ -97,6 +152,11 @@ async function saveScore() {
 export function connectAccounts(options) {
   canSave = options.canSave;
   pauseGame = options.onOpen;
+  restartGame = options.onRestart;
+  $('post-result').addEventListener('click', showResult);
+  $('post-score').addEventListener('click', () => { void postResult(); });
+  $('play-again').addEventListener('click', () => { $('result-dialog').close(); restartGame(); });
+  $('retry-score-access').addEventListener('click', () => { void loadAccount().catch(() => {}); });
   $('open-account').addEventListener('click', showAccount);
   $('retry-account').addEventListener('click', showAccount);
   $('retry-score').addEventListener('click', saveScore);
@@ -112,21 +172,26 @@ export function connectAccounts(options) {
       if (version !== generation || !owner || session.user?.id !== owner) return;
       const created = parseProfile(await requestScores('', { method: 'POST', body: { player: $('player-name').value.trim() }, headers: session.headers }));
       if (version !== generation || !session.isCurrent()) return;
-      profile = created;
-      message('Player created. Start a new game to save completed rounds.');
+      applyProfile(created);
+      message(result ? 'Player created. You can now post your result.' : 'Player created. Start a new game to save completed rounds.');
       render();
+      if (result) { $('account-dialog').close(); showResult(); }
     } catch (error) { if (version === generation) message(error.message); }
     finally { button.disabled = false; }
   });
-  $('sign-out').addEventListener('click', async () => {
+  async function signOut() {
     try {
       const { client } = await getAccounts();
       invalidateAccount();
       await client.logout();
-      await mountSignIn();
+      authState = 'guest';
+      render();
+      if ($('account-dialog').open) await mountSignIn();
       message('Signed out of the shared game session.');
     } catch (error) { message(error.message); }
-  });
+  }
+  $('sign-out').addEventListener('click', signOut);
+  $('header-sign-out').addEventListener('click', signOut);
   $('open-leaderboard').addEventListener('click', async () => {
     pauseGame();
     $('leaderboard-dialog').showModal();
@@ -135,6 +200,7 @@ export function connectAccounts(options) {
     try {
       await loadAccount();
       if (!user) { $('leaderboard-message').textContent = 'Sign in with your shared account to see the leaderboard.'; return; }
+      if (scoreError) { $('leaderboard-message').textContent = scoreError; return; }
       const rows = parseProfiles(await requestScores());
       for (const [index, row] of rows.entries()) {
         const tr = document.createElement('tr');
@@ -164,14 +230,69 @@ export function connectAccounts(options) {
       const destination = await client.completeGoogle(callback);
       location.replace(destination);
     }).catch(error => { message(error.message); });
-  } else { void loadAccount().catch(() => {}); }
+  } else { void loadAccount().then(() => { if (result) showResult(); }).catch(() => { if (result) showResult(); }); }
 }
 
 export function accountAtStart() {
-  return user && profile ? { userId: user.id, profileId: profile.id, generation } : null;
+  return user ? { userId: user.id, profileId: profileReady ? profile?.id : null, generation } : null;
 }
 export function completedRound(score, owner) {
   if (!owner || !profile || owner.userId !== user?.id || owner.profileId !== profile.id || owner.generation !== generation || !canSave()) return;
   pendingScore = Math.max(pendingScore, score);
   void saveScore();
+}
+
+async function postResult() {
+  if (!result || posting) return;
+  const submitted = result;
+  posting = true;
+  resultError = "";
+  renderResult();
+  try {
+    await loadAccount();
+    if (result !== submitted) return;
+    if (!user) {
+      storeResult(resultStorage(), submitted);
+      const { client } = await getAccounts();
+      const destination = await client.startGoogle();
+      if (result === submitted) location.assign(destination);
+      return;
+    }
+    if (submitted.ownerId !== null && submitted.ownerId !== user.id) throw new Error('This result belongs to another account. Start a new game.');
+    if (!profileReady) throw new Error(scoreError || 'Reload your scores and try again.');
+    if (!profile) {
+      $('result-dialog').close();
+      await showAccount();
+      return;
+    }
+    const version = generation;
+    const session = await restoreSession();
+    if (version !== generation || !session.isCurrent() || session.user?.id !== user.id) throw new Error('Your account changed. Review your sign-in and try again.');
+    if (result !== submitted) return;
+    submitted.ownerId = user.id;
+    // Keep posting available even when the browser cannot retain the result.
+    try { storeResult(resultStorage(), submitted); } catch { /* The result remains in memory. */ }
+    const saved = parseProfile(await requestScores(`/${profile.id}`, { method: 'PUT', body: { score: submitted.score }, headers: session.headers }));
+    if (result !== submitted || version !== generation || !session.isCurrent()) return;
+    applyProfile(saved);
+    pendingScore = 0;
+    saveMessage = `Saved best: ${saved.score} completed rounds.`;
+    clearResult(resultStorage());
+    render();
+  } catch (error) { resultError = error.message; }
+  finally { posting = false; renderResult(); }
+}
+export function finishedGame(score, owner) {
+  if (score < 1) return;
+  resultError = "";
+  result = { score, ownerId: owner?.userId || null, createdAt: Date.now() };
+  clearResult(resultStorage());
+  showResult();
+}
+export function clearFinishedGame() {
+  result = null;
+  resultError = "";
+  clearResult(resultStorage());
+  $('result-dialog').close();
+  render();
 }

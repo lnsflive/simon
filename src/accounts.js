@@ -14,7 +14,7 @@ export function getAccounts() {
         sdkPromise = undefined;
         reject(new Error('Account service unavailable. You can still play as a guest.'));
       }
-      script.src = `${apiBase}/auth/client.v1.js?simon=1.1.0`;
+      script.src = `${apiBase}/auth/client.v1.js?simon=1.2.0`;
       script.async = true;
       script.onerror = fail;
       script.onload = () => {
@@ -57,7 +57,7 @@ export async function requestScores(path = '', { method = 'GET', body, headers }
     method, credentials: 'omit', headers: { ...headers, ...(body ? { 'Content-Type': 'application/json' } : {}) },
     ...(body ? { body: JSON.stringify(body) } : {})
   });
-  if (!response.ok) throw Object.assign(new Error(response.status === 401 ? 'Your session expired. Sign in again.' : response.status === 409 ? 'That name is taken, or your profile already exists. Try another name or reload your account.' : 'Scores are unavailable. Please try again.'), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(response.status === 401 ? 'Your session expired. Sign in again.' : response.status === 403 ? 'You are signed in, but score access is not enabled for this account.' : response.status === 409 ? 'That name is taken, or your profile already exists. Try another name or reload your account.' : 'Scores are unavailable. Please try again.'), { status: response.status });
   return response.json();
 }
 

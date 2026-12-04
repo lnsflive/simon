@@ -5,6 +5,7 @@ const files = new Map([
   ['/', ['index.html', 'text/html']], ['/index.html', ['index.html', 'text/html']],
   ['/style.css', ['style.css', 'text/css']], ['/script.js', ['script.js', 'text/javascript']],
   ['/src/game.js', ['src/game.js', 'text/javascript']],
+  ['/src/results.js', ['src/results.js', 'text/javascript']],
   ['/src/accounts.js', ['src/accounts.js', 'text/javascript']],
   ['/src/accounts-ui.js', ['src/accounts-ui.js', 'text/javascript']],
   ['/favicon.svg', ['favicon.svg', 'image/svg+xml']],

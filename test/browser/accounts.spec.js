@@ -1,14 +1,15 @@
 import { test, expect } from '@playwright/test';
-async function fixture(page, { signedIn = true, hasProfile = true, failSave = false } = {}) {
-  let profile = hasProfile ? {id:7,player:'Test Player',score:5} : null;
+async function fixture(page, { signedIn = true, hasProfile = true, failSave = false, profileReadStatus = 200, initialScore = 5 } = {}) {
+  let profile = hasProfile ? {id:7,player:'Test Player',score:initialScore} : null;
   const writes=[];
   await page.addInitScript(({ signedIn }) => {
     if (signedIn) localStorage.setItem('strapi_jwt','browser-fixture-only');
     const client={
       initialize:async()=>({sessionMode:'shared',authMethods:['google']}),
-      restore:async()=>localStorage.getItem('strapi_jwt')?{id:42,username:'test-account'}:null,
+      restore:async()=>localStorage.getItem('strapi_jwt')?{id:42,username:'test-account',fullName:'Test Person',email:'test-person@example.invalid'}:null,
       headers:async()=>localStorage.getItem('strapi_jwt')?{Authorization:'Bearer '+localStorage.getItem('strapi_jwt')}:{},
       storageKey:()=>'strapi_jwt',
+      startGoogle:async()=>'/oauth-test',
       logout:async()=>localStorage.removeItem('strapi_jwt'),
       completeGoogle:async()=>{throw new Error('Sign-in expired. Please start again.');}
     };
@@ -16,6 +17,7 @@ async function fixture(page, { signedIn = true, hasProfile = true, failSave = fa
   }, { signedIn });
   await page.route('https://api.jaimegonzalezjr.com/simongames**', async route => {
     const request=route.request();
+    if (request.method()==='GET' && profileReadStatus!==200) return route.fulfill({status:profileReadStatus,json:{error:'Denied'}});
     if (request.method()==='GET') return route.fulfill({json:request.url().includes('portfolioUserId')?(profile?[profile]:[]):[...(profile?[profile]:[]),{id:8,player:'Second Player',score:3}]});
     if (request.method()==='POST') {profile={id:7,player:request.postDataJSON().player,score:0};return route.fulfill({status:201,json:profile});}
     const body=request.postDataJSON();writes.push(body);
@@ -68,7 +70,7 @@ test('OAuth errors are shown in the game after clearing sensitive query paramete
   await expect(page.locator('#account-message')).toContainText('Sign-in expired');expect(new URL(page.url()).search).toBe('');
 });
 test('the board favicon is served by this project',async({page,request})=>{
-  await fixture(page,{signedIn:false});await page.goto('/');const icon=page.locator('link[rel="icon"][type="image/svg+xml"]');await expect(icon).toHaveAttribute('href','favicon.svg?v=1.1.0');const response=await request.get('/favicon.svg');expect(response.status()).toBe(200);expect(await response.text()).toContain('#83f3a4');expect((await request.get('/favicon.ico')).status()).toBe(200);
+  await fixture(page,{signedIn:false});await page.goto('/');const icon=page.locator('link[rel="icon"][type="image/svg+xml"]');await expect(icon).toHaveAttribute('href','favicon.svg?v=1.2.0');const response=await request.get('/favicon.svg');expect(response.status()).toBe(200);expect(await response.text()).toContain('#83f3a4');expect((await request.get('/favicon.ico')).status()).toBe(200);
 });
 
 test('a shared-session change replaces a pending restore without mixing account and profile', async ({ page }) => {
@@ -107,7 +109,7 @@ test('a shared-session change replaces a pending restore without mixing account 
   await expect(page.locator('#open-account')).toHaveText('Player 2');
   await page.evaluate(() => window.releaseRestore());
   await expect.poll(() => page.evaluate(() => window.restoreCalls)).toBe(3);
-  const owner = await page.evaluate(async () => (await import('/src/accounts-ui.js?v=1.1.0')).accountAtStart());
+  const owner = await page.evaluate(async () => (await import('/src/accounts-ui.js?v=1.2.0')).accountAtStart());
   expect(owner).toMatchObject({ userId: 2, profileId: 20 });
   expect(reads.length).toBeGreaterThan(0);
   for (const read of reads) {
@@ -136,6 +138,79 @@ test('a profile creation response after logout cannot restore the old player', a
   releaseCreate();
   await expect(page.locator('#create-player button')).toBeEnabled();
   await expect(page.locator('#account-message')).toHaveText('Signed out of the shared game session.');
-  expect(await page.evaluate(async () => (await import('/src/accounts-ui.js?v=1.1.0')).accountAtStart())).toBeNull();
+  expect(await page.evaluate(async () => (await import('/src/accounts-ui.js?v=1.2.0')).accountAtStart())).toBeNull();
   await expect(page.locator('#saved-score')).toContainText('Guest scores');
+});
+
+async function finishOneRoundGame(page) {
+  await completeFirstRound(page);
+  await expect(page.locator('body')).toHaveAttribute('data-phase','input');
+  const expected=await page.evaluate(()=>window.lit[1]);
+  const wrong=['green','red','yellow','blue'].find(color=>color!==expected);
+  await page.getByRole('button',{name:new RegExp('^'+wrong+',','i')}).click();
+  await expect(page.getByRole('dialog',{name:'Your result'})).toBeVisible();
+}
+async function denyResultStorage(page) {
+  await page.addInitScript(() => Object.defineProperty(window, 'sessionStorage', {
+    get() { throw new DOMException('Storage denied', 'SecurityError'); }
+  }));
+}
+test('guest gameplay and restart work when the sessionStorage getter throws', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  const writes = await fixture(page, { signedIn: false });
+  await denyResultStorage(page);
+  await page.goto('/');
+  await finishOneRoundGame(page);
+  await expect(page.locator('#result-rounds')).toHaveText('1');
+  await page.getByRole('button', { name: 'Sign in with Google to post score', exact: true }).click();
+  await expect(page.locator('#result-message')).toContainText('Unable to preserve this result for sign-in');
+  await page.getByRole('button', { name: 'Play again', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-phase', 'watching');
+  expect(writes).toEqual([]);
+  expect(errors).toEqual([]);
+});
+test('an authenticated account can post an in-memory guest result when sessionStorage is denied', async ({ page }) => {
+  const writes = await fixture(page, { signedIn: false, initialScore: 0 });
+  await denyResultStorage(page);
+  await page.goto('/');
+  await finishOneRoundGame(page);
+  await page.evaluate(() => localStorage.setItem('strapi_jwt', 'browser-fixture-only'));
+  await page.getByRole('button', { name: 'Sign in with Google to post score', exact: true }).click();
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]).toEqual({ score: 1 });
+  await expect(page.locator('#result-message')).toContainText('Your saved best is 1');
+});
+test('signed-in identity and sign-out remain visible when scores are forbidden',async({page})=>{
+  await fixture(page,{profileReadStatus:403});await page.goto('/');
+  await expect(page.locator('#account-identity')).toHaveText('Signed in as Test Person · test-person@example.invalid');
+  await expect(page.getByRole('button',{name:'Sign out of games',exact:true})).toBeVisible();
+  await expect(page.locator('#saved-score')).toContainText('score access is not enabled');
+  await expect(page.getByRole('button',{name:'Retry loading scores',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Sign out of games',exact:true}).click();
+  await expect(page.locator('#account-identity')).toHaveText('Playing as a guest');
+});
+test('guest results survive sign-in return and require explicit posting',async({page})=>{
+  const writes=await fixture(page,{signedIn:false,initialScore:0});
+  await page.route('**/oauth-test',route=>route.fulfill({contentType:'text/html',body:'<p>Google authorization handoff fixture</p>'}));
+  await page.goto('/');await finishOneRoundGame(page);
+  await page.getByRole('button',{name:'Sign in with Google to post score',exact:true}).click();
+  await page.waitForURL('**/oauth-test');
+  const saved=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('simon.post-result.v1')));expect(saved.score).toBe(1);expect(saved.ownerId).toBeNull();
+  await page.evaluate(()=>localStorage.setItem('strapi_jwt','browser-fixture-only'));
+  await page.goto('/');
+  await expect(page.getByRole('dialog',{name:'Your result'})).toBeVisible();
+  await expect(page.locator('#result-account')).toContainText('test-person@example.invalid');expect(writes).toEqual([]);
+  await page.getByRole('button',{name:'Post score',exact:true}).click();
+  await expect.poll(()=>writes.length).toBe(1);expect(writes[0]).toEqual({score:1});
+  await expect(page.locator('#result-message')).toContainText('Your saved best is 1');
+  expect(await page.evaluate(()=>sessionStorage.getItem('simon.post-result.v1'))).toBeNull();
+});
+test('a result bound to another account cannot be posted after sign-in',async({page})=>{
+  const writes=await fixture(page,{initialScore:0});
+  await page.addInitScript(()=>sessionStorage.setItem('simon.post-result.v1',JSON.stringify({score:3,ownerId:99,createdAt:Date.now()})));
+  await page.goto('/');
+  await expect(page.getByRole('dialog',{name:'Your result'})).toBeVisible();
+  await expect(page.locator('#result-message')).toContainText('another account');
+  await expect(page.getByRole('button',{name:'Post score',exact:true})).toBeDisabled();expect(writes).toEqual([]);
 });

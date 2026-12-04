@@ -34,7 +34,9 @@ The browser suite plays real random rounds by observing the displayed lights, ve
 
 ## Accounts and high scores
 
-Open **Sign in** to use the existing Google account shared by the other games on `jaimegonzalezjr.com`. If you are already signed in there, Simon restores the session. Choose a public leaderboard name once, then start a game. Each completed round saves your best automatically. Guest runs remain local and are not retroactively submitted after sign-in.
+Open **Sign in** to use the existing Google account shared by the other games on `jaimegonzalezjr.com`. If you are already signed in there, Simon restores the session. Choose a public leaderboard name once, then start a game. Each completed round saves your best automatically. Guest runs stay local until you choose to post the completed result. The result screen offers Google sign-in, preserves that run through the callback for up to 15 minutes, and asks you to confirm posting under the displayed account. Choose a leaderboard name first if this is your first saved score. Older browser-best history is never uploaded automatically.
+
+Your signed-in name/email and a direct Sign out control remain visible even if the score service fails. Public leaderboard rows show only the chosen player name, not account emails.
 
 The shared account SDK controls the session key, Google flow and callback nonce. Simon uses the same provider and account session, without frontend secrets. Sign-out clears that shared browser session. Account changes invalidate an active run's score ownership; retries cannot attach a prior account's score to a new account.
 
