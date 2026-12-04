@@ -57,3 +57,7 @@ The board uses native buttons with labels and keyboard shortcuts. Reduced-motion
 ## Media
 
 Owner-approved captures in `screenshots/` show real sequence playback, player input, a completed round, game over and phone gameplay. The portfolio imports optimized copies. Capture notes record the scenario and source revision. The original version is preserved in Git history and in the personal backup.
+
+## Cover artwork
+
+[Project cover artwork and provenance](docs/cover-art/README.md). Gameplay and application screenshots remain separate from the illustrated cover.
