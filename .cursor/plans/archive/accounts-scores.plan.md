@@ -14,11 +14,15 @@ todos:
     status: completed
   - id: verify
     content: "Test guest play, shared sessions, score ownership, errors and redirects"
-    status: in_progress
+    status: completed
   - id: deliver
     content: "Commit, deploy and verify the game and any necessary backend changes"
     status: pending
 ---
+
+## Outcome
+
+Simon 1.1.0 is deployed with project-owned board icons, shared Google accounts, saved best-round scores and an authenticated leaderboard. The backend addon and shared SDK fix are committed separately in the private backend. Five Node and ten browser tests passed in Simon CI; 27 backend account/ownership tests and actual Node14 SQLite/live API checks passed. Public source revision: 6148aa1. Backend source revision: 281bdca.
 
 ## Scope
 
@@ -30,7 +34,7 @@ Memory and Blackjack load the shared SDK from the public API host at /auth/clien
 
 ## Current state
 
-Board SVG, PNG/ICO fallbacks and Apple touch icon are generated. Five Node tests, ten browser tests, and 27 backend account/ownership tests pass. The backend controller also passed in-memory SQLite tests in its actual Node14 runtime. Review found and fixed a cross-tab account-load race and a shared SDK expired-session cleanup race; both have regressions. The additive API and SDK static fix are deployed. Frontend deployment and real API/browser smoke remain.
+Board SVG, PNG/ICO fallbacks and Apple touch icon are generated. Five Node tests, ten browser tests, and 27 backend account/ownership tests pass. The backend controller also passed in-memory SQLite tests in its actual Node14 runtime. Review found and fixed a cross-tab account-load race and a shared SDK expired-session cleanup race; both have regressions. The additive API and SDK static fix are deployed. Frontend deployment and real API/browser smoke passed. The same temporary account session restored in Memory and Simon; a real played round saved, leaderboard/reload worked, and Simon logout cleared the Memory session. Google authorization reached accounts.google.com, without personal consent automation. API smoke verified cross-account denial, invalid inputs, concurrent maximum updates and disabled GraphQL. Temporary fixtures were removed.
 
 ## Decisions
 
