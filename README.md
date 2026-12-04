@@ -2,7 +2,7 @@
 
 Watch the lights and repeat the sequence. Each completed round adds one color.
 
-A static browser game by Jaime Gonzalez, built with JavaScript, HTML, CSS and Web Audio. Play with touch, mouse, or keys **1–4**. The game keeps your personal best in this browser and includes a sound toggle. No account or backend is needed.
+A static browser game by Jaime Gonzalez, built with JavaScript, HTML, CSS and Web Audio. Play with touch, mouse, or keys **1–4**. Guest play keeps a browser best and includes a sound toggle. On the hosted game, the shared Google account used by the other games saves completed-round high scores to Strapi and unlocks the leaderboard.
 
 ![Simon during round three](screenshots/02-player-input.png)
 
@@ -31,6 +31,20 @@ npm run test:e2e
 ```
 
 The browser suite plays real random rounds by observing the displayed lights, verifies scoring and saved bests, and tests restart during playback and between rounds. It also checks phone overflow, reduced motion and the sound control.
+
+## Accounts and high scores
+
+Open **Sign in** to use the existing Google account shared by the other games on `jaimegonzalezjr.com`. If you are already signed in there, Simon restores the session. Choose a public leaderboard name once, then start a game. Each completed round saves your best automatically. Guest runs remain local and are not retroactively submitted after sign-in.
+
+The shared account SDK controls the session key, Google flow and callback nonce. Simon uses the same provider and account session, without frontend secrets. Sign-out clears that shared browser session. Account changes invalidate an active run's score ownership; retries cannot attach a prior account's score to a new account.
+
+The leaderboard is available to signed-in players. Backend updates enforce ownership and atomically keep the higher score across devices. These are casual client-reported scores. Opening account or leaderboard panels ends the current run, preserving completed scores and the browser best.
+
+Local guest play works without a backend. The real Google callback is registered to the hosted game, so local account tests use synthetic SDK/API fixtures. Personal Google consent is an operator check.
+
+## Favicon
+
+`favicon.svg` is drawn from the four-color board. The repository also owns its ICO/PNG fallbacks and Apple touch icon. After installing browser test tools, regenerate them with `npm run icons`. Portfolio detail pages retain the portfolio's JG icon.
 
 ## How it works
 

@@ -3,22 +3,34 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="favicon.ico?v=1.1.0" sizes="16x16 32x32">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.1.0">
+  <link rel="icon" sizes="any" href="favicon.svg?v=1.1.0" type="image/svg+xml">
   <meta name="theme-color" content="#101314">
   <meta name="description" content="Watch the lights. Remember the sequence. A memory game by Jaime Gonzalez, playable with touch, mouse or keyboard.">
   <title>Simon · Memory arcade</title>
-  <link rel="stylesheet" href="style.css?v=1.0.0">
-  <script type="module" src="script.js?v=1.0.0"></script>
+  <script>
+    if (new URLSearchParams(location.search).has('state') || new URLSearchParams(location.search).has('access_token') || new URLSearchParams(location.search).has('error')) {
+      window.__simonAuthReturn = location.search;
+      history.replaceState(null, '', location.pathname);
+    }
+  </script>
+  <link rel="stylesheet" href="style.css?v=1.1.0">
+  <script type="module" src="script.js?v=1.1.0"></script>
 </head>
 <body>
   <main class="game-shell">
-    <header class="masthead"><a href="./" class="wordmark" aria-label="Simon home">simon<span>●</span></a><span class="edition">MEMORY ARCADE / 01</span><button id="sound" class="sound" type="button" aria-pressed="true">Sound on</button></header>
+    <header class="masthead"><a href="./" class="wordmark" aria-label="Simon home">simon<span>●</span></a><span class="edition">MEMORY ARCADE / 01</span><nav class="header-actions" aria-label="Game controls"><button id="open-leaderboard" class="sound" type="button">Leaderboard</button><button id="open-account" class="sound" type="button">Sign in</button><button id="sound" class="sound" type="button" aria-pressed="true">Sound on</button></nav></header>
     <div class="game-layout">
       <section class="intro" aria-labelledby="game-title">
         <p class="eyebrow"><span class="status-dot"></span> A LITTLE FOCUS GOES A LONG WAY</p>
         <h1 id="game-title">Watch.<br>Remember.<br><span>Repeat.</span></h1>
         <p class="description">Follow the lights. Repeat the sequence.<br>One more color, every round.</p>
-        <dl class="scoreboard"><div><dt>COMPLETED</dt><dd id="score">00</dd></div><div><dt>PERSONAL BEST</dt><dd id="best">00</dd></div></dl>
+        <dl class="scoreboard"><div><dt>COMPLETED</dt><dd id="score">00</dd></div><div><dt>BROWSER BEST</dt><dd id="best">00</dd></div></dl>
         <button id="start" class="start" type="button"><span id="start-label">Start a game</span><span aria-hidden="true">↗</span></button>
+        <p id="saved-score" class="saved-score" role="status">Guest scores stay in this browser.</p>
+        <button id="retry-score" class="text-button" type="button" hidden>Retry saving score</button>
         <p class="keyboard-hint">Play with your mouse, touch, or keys <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></p>
       </section>
       <section class="play-area" aria-label="Simon game board">
@@ -34,5 +46,24 @@
     </div>
     <footer><span>MADE BY JAIME GONZALEZ</span><span>FOUR COLORS. ONE LONGER SEQUENCE.</span></footer>
   </main>
+  <dialog id="account-dialog" class="game-dialog" aria-labelledby="account-title">
+    <div class="dialog-heading"><h2 id="account-title">Your game account</h2><button type="button" data-close-dialog aria-label="Close account">×</button></div>
+    <p id="account-summary">Use the same Google account as your other games.</p>
+    <div id="account-signin"></div>
+    <form id="create-player" hidden>
+      <label for="player-name">Leaderboard name</label>
+      <input id="player-name" name="player" required minlength="4" maxlength="30" autocomplete="nickname" pattern="[\p{L}\p{N} _.\-]+">
+      <p class="form-hint">Choose a public display name, 4–30 characters.</p>
+      <button type="submit" class="start">Create player</button>
+    </form>
+    <p id="account-message" role="status" aria-live="polite"></p>
+    <button id="retry-account" class="text-button" type="button">Reload account</button>
+    <button id="sign-out" class="text-button" type="button" hidden>Sign out</button>
+  </dialog>
+  <dialog id="leaderboard-dialog" class="game-dialog" aria-labelledby="leaderboard-title">
+    <div class="dialog-heading"><h2 id="leaderboard-title">Leaderboard</h2><button type="button" data-close-dialog aria-label="Close leaderboard">×</button></div>
+    <p id="leaderboard-message" role="status" aria-live="polite"></p>
+    <div class="scores-table"><table><caption class="sr-only">Best completed rounds</caption><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Rounds</th></tr></thead><tbody id="leaderboard-rows"></tbody></table></div>
+  </dialog>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import { connectAccounts, accountAtStart, completedRound } from './src/accounts-ui.js?v=1.1.0';
 import { pads, idleGame, nextRound, finishPlayback, pressPad } from './src/game.js';
 
 const $ = id => document.getElementById(id);
@@ -5,6 +6,7 @@ const buttons = new Map([...document.querySelectorAll('[data-pad]')].map(button 
 const timers = new Set();
 const pulses = new Map();
 let state = idleGame();
+let runAccount = null;
 let best = 0;
 let sound = true;
 let audio;
@@ -104,6 +106,7 @@ function start() {
   unlockAudio();
   cancelTimers();
   state = nextRound(idleGame());
+  runAccount = accountAtStart();
   playback();
 }
 
@@ -117,6 +120,7 @@ function input(pad) {
     try { localStorage.setItem('simon.best.v1', String(best)); } catch { /* Best scores are optional. */ }
   }
   render();
+  if (state.phase === 'round-complete') completedRound(state.completed, runAccount);
   if (state.phase === 'round-complete') schedule(() => { state = nextRound(state); playback(); }, 950);
 }
 
@@ -129,7 +133,7 @@ $('sound').addEventListener('click', () => {
   $('sound').setAttribute('aria-pressed', String(sound));
 });
 document.addEventListener('keydown', event => {
-  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.repeat || event.altKey || event.ctrlKey || event.metaKey || document.querySelector('dialog[open]')) return;
   const index = ['1', '2', '3', '4'].indexOf(event.key);
   if (index < 0) return;
   event.preventDefault();
@@ -145,3 +149,16 @@ document.addEventListener('visibilitychange', () => {
   $('detail').textContent = 'Your personal best is unchanged.';
 });
 render();
+
+connectAccounts({
+  canSave: () => state.phase === 'round-complete',
+  onOpen: () => {
+    if (['idle', 'game-over'].includes(state.phase)) return;
+    cancelTimers();
+    state = idleGame();
+    runAccount = null;
+    render();
+    $('status').textContent = 'Your next game is ready.';
+    $('detail').textContent = 'Start again when you close the panel.';
+  }
+});
