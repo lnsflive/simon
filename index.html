@@ -1,65 +1,38 @@
-<!DOCTYPE html>
-<!--[if lt IE 7]>      <html class="no-js lt-ie9 lt-ie8 lt-ie7"> <![endif]-->
-<!--[if IE 7]>         <html class="no-js lt-ie9 lt-ie8"> <![endif]-->
-<!--[if IE 8]>         <html class="no-js lt-ie9"> <![endif]-->
-<!--[if gt IE 8]><!-->
-<html class="no-js">
-  <!--<![endif]-->
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <title>Simon</title>
-    <meta name="description" content="" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-<!-- Primary Meta Tags -->
-<title>Simon Says Game</title>
-<meta name="title" content="Simon Says Game">
-<meta name="description" content="A web friendly version of your favorite childhood game Simon Says!">
-<meta name="theme-color" content="#a10000">
-
-</style>
-<!-- Open Graph / Facebook -->
-<meta property="og:type" content="website">
-<meta property="og:url" content="http://jaimegonzalezjr.com/Projects/simon/">
-<meta property="og:title" content="Simon Says Game">
-<meta property="og:description" content="A web friendly version of your favorite childhood game Simon Says!">
-<meta property="og:image" content="http://www.jaimegonzalezjr.com/Projects/simon/previews.jpg">
-
-<!-- Twitter -->
-<meta property="twitter:card" content="summary_large_image">
-<meta property="twitter:url" content="http://jaimegonzalezjr.com/Projects/simon/">
-<meta property="twitter:title" content="Simon Says Game">
-<meta property="twitter:description" content="A web friendly version of your favorite childhood game Simon Says!">
-<meta property="twitter:image" content="http://www.jaimegonzalezjr.com/Projects/simon/previews.jpg">
-
-<link type="application/json+oembed" href="http://www.jaimegonzalezjr.com/Projects/simon/oembed.json" />
-    <link rel="stylesheet" href="style.css" />
-    <script
-      src="https://code.jquery.com/jquery-3.5.0.min.js"
-      integrity="sha256-xNzN2a4ltkB44Mc/Jz3pT4iU1cmeR0FkXs4pru/JxaQ="
-      crossorigin="anonymous"
-    ></script>
-  </head>
-  <body>
-    <!--[if lt IE 7]>
-      <p class="browsehappy">
-        You are using an <strong>outdated</strong> browser. Please
-        <a href="#">upgrade your browser</a> to improve your experience.
-      </p>
-    <![endif]-->
-    <div id="container">
-      <div id="green" class="half"></div>
-      <div id="red" class="half"></div>
-      <div id="yellow" class="half"></div>
-      <div id="blue" class="half"></div>
-      <div id="logo">Play</div>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101314">
+  <meta name="description" content="Watch the lights. Remember the sequence. A memory game by Jaime Gonzalez, playable with touch, mouse or keyboard.">
+  <title>Simon · Memory arcade</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="script.js"></script>
+</head>
+<body>
+  <main class="game-shell">
+    <header class="masthead"><a href="./" class="wordmark" aria-label="Simon home">simon<span>●</span></a><span class="edition">MEMORY ARCADE / 01</span><button id="sound" class="sound" type="button" aria-pressed="true">Sound on</button></header>
+    <div class="game-layout">
+      <section class="intro" aria-labelledby="game-title">
+        <p class="eyebrow"><span class="status-dot"></span> A LITTLE FOCUS GOES A LONG WAY</p>
+        <h1 id="game-title">Watch.<br>Remember.<br><span>Repeat.</span></h1>
+        <p class="description">Follow the lights. Repeat the sequence.<br>One more color, every round.</p>
+        <dl class="scoreboard"><div><dt>COMPLETED</dt><dd id="score">00</dd></div><div><dt>PERSONAL BEST</dt><dd id="best">00</dd></div></dl>
+        <button id="start" class="start" type="button"><span id="start-label">Start a game</span><span aria-hidden="true">↗</span></button>
+        <p class="keyboard-hint">Play with your mouse, touch, or keys <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></p>
+      </section>
+      <section class="play-area" aria-label="Simon game board">
+        <div class="board" id="board" data-phase="idle">
+          <button class="pad green" data-pad="green" type="button" aria-label="Green, key 1" disabled><span class="pad-label"><span>GREEN</span><kbd>1</kbd></span></button>
+          <button class="pad red" data-pad="red" type="button" aria-label="Red, key 2" disabled><span class="pad-label"><span>RED</span><kbd>2</kbd></span></button>
+          <button class="pad yellow" data-pad="yellow" type="button" aria-label="Yellow, key 3" disabled><span class="pad-label"><span>YELLOW</span><kbd>3</kbd></span></button>
+          <button class="pad blue" data-pad="blue" type="button" aria-label="Blue, key 4" disabled><span class="pad-label"><span>BLUE</span><kbd>4</kbd></span></button>
+          <div class="hub" aria-hidden="true"><span class="hub-label" id="hub-label">LET'S PLAY</span><span class="hub-value" id="round">01</span><span class="hub-foot" id="hub-foot">STAY SHARP</span></div>
+        </div>
+        <div class="game-status" role="status" aria-live="polite" aria-atomic="true"><span class="status-marker" aria-hidden="true"></span><div><p id="status">Ready when you are.</p><p id="detail">Start a game to see the first color.</p></div></div>
+      </section>
     </div>
-    <audio id="pop">
-      <source src="beep.mp3" type="audio/mpeg" />
-    </audio>
-    <audio id="buzz">
-      <source src="buzz.mp3" type="audio/mpeg" />
-    </audio>
-    <script src="script.js" async defer></script>
-  </body>
+    <footer><span>MADE BY JAIME GONZALEZ</span><span>FOUR COLORS. ONE LONGER SEQUENCE.</span></footer>
+  </main>
+</body>
 </html>
